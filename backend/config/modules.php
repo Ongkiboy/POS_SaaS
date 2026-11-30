@@ -1,6 +1,6 @@
 <?php
 
-use App\Modules\Inventory\Stock\StockModule;
+use App\Modules\Inventory\Ingredient\IngredientModule;
 use App\Modules\Platform\Auth\AuthModule;
 use App\Modules\Platform\Rbac\RbacModule;
 use App\Modules\Platform\Tenant\TenantModule;
@@ -14,6 +14,6 @@ return [
         TenantModule::class,
         RbacModule::class,
         AuthModule::class,
-        StockModule::class,
+        IngredientModule::class,
     ],
 ];
