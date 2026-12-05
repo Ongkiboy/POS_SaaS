@@ -1,8 +1,8 @@
 <?php
 
-use App\Modules\Inventory\Ingredient\IngredientModule;
 use App\Modules\Catalog\Category\CategoryModule;
 use App\Modules\Catalog\Product\ProductModule;
+use App\Modules\Inventory\Ingredient\IngredientModule;
 use App\Modules\Platform\Auth\AuthModule;
 use App\Modules\Platform\Rbac\RbacModule;
 use App\Modules\Platform\Tenant\TenantModule;
