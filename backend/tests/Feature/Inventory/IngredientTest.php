@@ -3,10 +3,9 @@
 use App\Modules\Inventory\Ingredient\Models\Ingredient;
 use App\Modules\Inventory\Ingredient\Models\IngredientUnitConversion;
 use App\Modules\Inventory\Ingredient\Models\Unit;
-use App\Modules\Platform\Business\Models\Business;
+use App\Modules\Inventory\Stock\Models\StockMovement;
+use App\Modules\Platform\Outlet\Models\Outlet;
 use Database\Seeders\UnitSeeder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     $this->seed(UnitSeeder::class);
@@ -197,8 +196,17 @@ it('PUT /ingredients/{id} menolak ubah base unit jika sudah tercatat movement (A
         });
     }
 
-    DB::table('stock_movements')->insert([
+    StockMovement::create([
         'ingredient_id' => $ingredient->id,
+        'outlet_id' => Outlet::factory()->for($this->business)->create()->id,
+        'type' => 'OPENING',
+        'quantity_delta' => 1000,
+        'quantity_before' => 0,
+        'quantity_after' => 1000,
+        'unit_cost' => 0,
+        'reference_type' => 'TEST',
+        'reference_id' => 1,
+        'occurred_at' => now(),
     ]);
 
     $this->actingAs($this->manager)
