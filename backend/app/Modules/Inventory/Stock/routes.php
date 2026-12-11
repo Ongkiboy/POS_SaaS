@@ -19,4 +19,8 @@ Route::middleware(['auth', 'outlet.context'])->group(function (): void {
     Route::post('/inventory/adjustments', [AdjustmentController::class, 'store'])
         ->middleware('permission:inventory.adjust')
         ->name('inventory.adjustments.store');
+  
+    Route::post('/inventory/opening-stock', OpeningStockController::class)
+        ->middleware('permission:inventory.adjust')
+        ->name('inventory.opening-stock.store');
 });
