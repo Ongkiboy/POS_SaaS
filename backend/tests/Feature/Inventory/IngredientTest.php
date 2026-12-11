@@ -3,8 +3,8 @@
 use App\Modules\Inventory\Ingredient\Models\Ingredient;
 use App\Modules\Inventory\Ingredient\Models\IngredientUnitConversion;
 use App\Modules\Inventory\Ingredient\Models\Unit;
-use App\Modules\Inventory\Stock\Services\StockService;
 use App\Modules\Inventory\Stock\Models\StockMovement;
+use App\Modules\Inventory\Stock\Services\StockService;
 use App\Modules\Platform\Outlet\Models\Outlet;
 use Database\Seeders\UnitSeeder;
 
