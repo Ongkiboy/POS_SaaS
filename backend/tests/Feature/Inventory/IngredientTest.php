@@ -4,6 +4,7 @@ use App\Modules\Inventory\Ingredient\Models\Ingredient;
 use App\Modules\Inventory\Ingredient\Models\IngredientUnitConversion;
 use App\Modules\Inventory\Ingredient\Models\Unit;
 use App\Modules\Inventory\Stock\Models\StockMovement;
+use App\Modules\Inventory\Stock\Services\StockService;
 use App\Modules\Platform\Outlet\Models\Outlet;
 use Database\Seeders\UnitSeeder;
 
@@ -188,14 +189,16 @@ it('PUT /ingredients/{id} menolak ubah base unit jika sudah tercatat movement (A
         'base_unit_id' => $this->gram->id,
     ]);
 
-    // Simulasi tabel stock_movements jika ada
-    if (! Schema::hasTable('stock_movements')) {
-        Schema::create('stock_movements', function ($table) {
-            $table->id();
-            $table->foreignId('ingredient_id');
-        });
-    }
+    $outlet = Outlet::factory()->for($this->business)->create();
 
+    app(StockService::class)->apply(
+        type: 'OPENING',
+        outletId: $outlet->id,
+        ingredientId: $ingredient->id,
+        quantityDelta: '10.0000',
+        referenceType: 'OPENING',
+        referenceId: 1,
+    );
     StockMovement::create([
         'ingredient_id' => $ingredient->id,
         'outlet_id' => Outlet::factory()->for($this->business)->create()->id,
