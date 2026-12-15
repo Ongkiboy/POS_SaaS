@@ -7,6 +7,14 @@ use Illuminate\Foundation\Http\FormRequest;
 
 abstract class OutletRequest extends FormRequest
 {
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'code.unique' => 'Kode outlet sudah digunakan.',
+        ];
+    }
+
     protected function actingUser(): ?User
     {
         $user = $this->user();

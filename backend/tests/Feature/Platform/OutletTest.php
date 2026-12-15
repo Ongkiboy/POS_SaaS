@@ -2,6 +2,10 @@
 
 use App\Modules\Platform\Audit\Models\AuditLog;
 use App\Modules\Platform\Outlet\Models\Outlet;
+use App\Modules\Sales\Order\Models\Order;
+use App\Modules\Shift\Models\Shift;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
     $this->business = rbacSeededBusiness();
@@ -10,6 +14,24 @@ beforeEach(function () {
     $this->manager = rbacUserWithRole($this->business, 'MANAGER', [$this->outlet]);
     $this->url = '/api/v1/outlets';
 });
+
+/** Membuat order milik outlet tertentu (outlet dan kasir order mengikuti shift). */
+function outletApiOrderFor(Outlet $outlet, int $cashierId): Order
+{
+    $shift = Shift::factory()->create([
+        'business_id' => $outlet->business_id,
+        'outlet_id' => $outlet->id,
+        'cashier_id' => $cashierId,
+    ]);
+
+    return Order::factory()->create(['business_id' => $outlet->business_id, 'shift_id' => $shift->id]);
+}
+
+/** @param  TestResponse<JsonResponse>  $response */
+function outletApiBody(TestResponse $response): string
+{
+    return (string) json_encode($response->json(), JSON_UNESCAPED_UNICODE);
+}
 
 it('OWNER melihat semua outlet; Manager hanya outlet yang ia akses', function () {
     Outlet::factory()->for($this->business)->create(['code' => 'OUT2']);
@@ -30,10 +52,12 @@ it('OWNER membuat outlet dengan status default ACTIVE', function () {
     $this->assertDatabaseHas('outlets', ['code' => 'OUT2', 'business_id' => $this->business->id]);
 });
 
-it('menolak kode outlet ganda di business yang sama (422), tapi boleh sama di business lain', function () {
-    $this->actingAs($this->owner)
+it('menolak kode ganda dengan pesan SRS (422), tapi boleh sama di business lain', function () {
+    $response = $this->actingAs($this->owner)
         ->postJson($this->url, ['code' => 'OUT1', 'name' => 'Ganda'])
         ->assertUnprocessable();
+
+    expect(outletApiBody($response))->toContain('Kode outlet sudah digunakan.');
 
     Outlet::factory()->for(rbacSeededBusiness())->create(['code' => 'ZZ9']);
 
@@ -48,13 +72,67 @@ it('menolak kode outlet lebih dari 6 karakter (422)', function () {
         ->assertUnprocessable();
 });
 
-it('OWNER mengubah dan menonaktifkan outlet; kode tidak berubah', function () {
+it('OWNER mengubah dan menonaktifkan outlet', function () {
     $this->actingAs($this->owner)
-        ->putJson("{$this->url}/{$this->outlet->id}", ['name' => 'Nama Baru', 'status' => 'INACTIVE', 'code' => 'NEW1'])
+        ->putJson("{$this->url}/{$this->outlet->id}", ['name' => 'Nama Baru', 'status' => 'INACTIVE'])
         ->assertOk()
         ->assertJsonPath('data.name', 'Nama Baru')
         ->assertJsonPath('data.status', 'INACTIVE')
         ->assertJsonPath('data.code', 'OUT1');
+});
+
+it('kode outlet boleh diubah selama belum ada order', function () {
+    $this->actingAs($this->owner)
+        ->putJson("{$this->url}/{$this->outlet->id}", ['code' => 'NEW1'])
+        ->assertOk()
+        ->assertJsonPath('data.code', 'NEW1');
+});
+
+it('mengirim kode yang sama dengan miliknya sendiri tidak dianggap ganda', function () {
+    $this->actingAs($this->owner)
+        ->putJson("{$this->url}/{$this->outlet->id}", ['code' => 'OUT1', 'name' => 'Sama'])
+        ->assertOk();
+});
+
+it('menolak mengubah kode menjadi kode outlet lain di business yang sama (422)', function () {
+    Outlet::factory()->for($this->business)->create(['code' => 'OUT2']);
+
+    $response = $this->actingAs($this->owner)
+        ->putJson("{$this->url}/{$this->outlet->id}", ['code' => 'OUT2'])
+        ->assertUnprocessable();
+
+    expect(outletApiBody($response))->toContain('Kode outlet sudah digunakan.');
+});
+
+it('menolak mengubah kode outlet yang sudah punya order (422)', function () {
+    outletApiOrderFor($this->outlet, $this->owner->id);
+
+    $response = $this->actingAs($this->owner)
+        ->putJson("{$this->url}/{$this->outlet->id}", ['code' => 'NEW1'])
+        ->assertUnprocessable();
+
+    expect(outletApiBody($response))->toContain('Kode outlet tidak dapat diubah karena sudah ada transaksi.');
+    $this->assertDatabaseHas('outlets', ['id' => $this->outlet->id, 'code' => 'OUT1']);
+});
+
+it('outlet yang sudah punya order tetap boleh diubah nama dan dinonaktifkan', function () {
+    outletApiOrderFor($this->outlet, $this->owner->id);
+
+    $this->actingAs($this->owner)
+        ->putJson("{$this->url}/{$this->outlet->id}", ['code' => 'OUT1', 'name' => 'Baru', 'status' => 'INACTIVE'])
+        ->assertOk()
+        ->assertJsonPath('data.status', 'INACTIVE')
+        ->assertJsonPath('data.code', 'OUT1');
+});
+
+it('order di outlet lain tidak mengunci kode outlet ini', function () {
+    $other = Outlet::factory()->for($this->business)->create(['code' => 'OUT2']);
+    outletApiOrderFor($other, $this->owner->id);
+
+    $this->actingAs($this->owner)
+        ->putJson("{$this->url}/{$this->outlet->id}", ['code' => 'NEW1'])
+        ->assertOk()
+        ->assertJsonPath('data.code', 'NEW1');
 });
 
 it('MANAGER dan CASHIER tidak boleh membuat atau mengubah outlet (403)', function () {
