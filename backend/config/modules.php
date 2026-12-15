@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Platform\Auth\AuthModule;
+use App\Modules\Platform\Outlet\OutletModule;
 use App\Modules\Platform\Rbac\RbacModule;
 use App\Modules\Platform\Tenant\TenantModule;
 
@@ -13,5 +14,6 @@ return [
         TenantModule::class,
         RbacModule::class,
         AuthModule::class,
+        OutletModule::class,
     ],
 ];
