@@ -2,6 +2,7 @@
 
 use App\Modules\Catalog\Category\CategoryModule;
 use App\Modules\Catalog\Product\ProductModule;
+use App\Modules\Engine\EngineModule;
 use App\Modules\Inventory\Ingredient\IngredientModule;
 use App\Modules\Inventory\Recipe\RecipeModule;
 use App\Modules\Inventory\Stock\StockModule;
@@ -24,6 +25,7 @@ return [
         CategoryModule::class,
         StockModule::class,
         RecipeModule::class,
+        EngineModule::class,
         OutletModule::class,
     ],
 ];
