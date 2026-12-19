@@ -8,6 +8,7 @@ use App\Modules\Inventory\Recipe\Http\Requests\UpsertRecipeRequest;
 use App\Modules\Inventory\Recipe\Http\Resources\RecipeResource;
 use App\Modules\Inventory\Recipe\Models\Recipe;
 use App\Modules\Inventory\Recipe\Services\RecipeCostCalculator;
+use App\Modules\Platform\User\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ final class RecipeController
     public function show(Request $request, Product $product): JsonResponse
     {
         $user = $request->user();
-        if ($user === null) {
+        if (! $user instanceof User) {
             throw new LogicException('User belum terautentikasi.');
         }
 
@@ -33,7 +34,7 @@ final class RecipeController
             ->with(['items.ingredient.baseUnit'])
             ->first();
 
-        $includeHpp = $user->can('recipes.manage');
+        $includeHpp = $this->canViewHpp($user);
         $hpp = $includeHpp ? $this->costCalculator->calculateForRecipe($recipe) : 0;
 
         return ApiResponse::success(
@@ -48,7 +49,7 @@ final class RecipeController
         SaveProductRecipe $saveRecipe,
     ): JsonResponse {
         $user = $request->user();
-        if ($user === null) {
+        if (! $user instanceof User) {
             throw new LogicException('User belum terautentikasi.');
         }
 
@@ -61,12 +62,18 @@ final class RecipeController
             userId: (int) $user->id,
         );
 
-        $includeHpp = $user->can('recipes.manage');
+        $includeHpp = $this->canViewHpp($user);
         $hpp = $includeHpp ? $this->costCalculator->calculateForRecipe($recipe) : 0;
 
         return ApiResponse::success(
             (new RecipeResource($product, $recipe, $includeHpp, $hpp))->resolve($request),
             'Recipe berhasil disimpan',
         );
+    }
+
+    private function canViewHpp(User $user): bool
+    {
+        // FR-REC-003: HPP hanya tampil untuk Owner dan Manager.
+        return $user->hasAnyRole(['OWNER', 'MANAGER']) && $user->can('recipes.manage');
     }
 }
