@@ -3,6 +3,7 @@
 use App\Modules\Catalog\Category\CategoryModule;
 use App\Modules\Catalog\Product\ProductModule;
 use App\Modules\Inventory\Ingredient\IngredientModule;
+use App\Modules\Inventory\Recipe\RecipeModule;
 use App\Modules\Inventory\Stock\StockModule;
 use App\Modules\Platform\Auth\AuthModule;
 use App\Modules\Platform\Outlet\OutletModule;
@@ -22,6 +23,7 @@ return [
         ProductModule::class,
         CategoryModule::class,
         StockModule::class,
+        RecipeModule::class,
         OutletModule::class,
     ],
 ];
