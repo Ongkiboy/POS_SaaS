@@ -32,6 +32,7 @@ final class RecipeResource extends JsonResource
             'version' => $recipe?->version,
             'is_active' => $recipe !== null ? $recipe->is_active : false,
             'has_recipe' => $recipe !== null,
+            'no_recipe' => $recipe === null,
             'created_by' => $recipe?->created_by,
             'created_at' => $recipe?->created_at?->toISOString(),
             'items' => $recipe !== null

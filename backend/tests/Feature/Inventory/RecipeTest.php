@@ -164,7 +164,7 @@ it('edit recipe membuat version+1, menonaktifkan versi lama dalam satu transaksi
         ->assertJsonPath('data.hpp', 8600);
 });
 
-it('GET /products/{id}/recipe untuk produk tanpa recipe mengembalikan has_recipe false dan hpp 0 bagi Owner/Manager', function () {
+it('GET /products/{id}/recipe untuk produk tanpa recipe mengembalikan no_recipe true dan hpp 0 bagi Owner/Manager (BE-REC-002)', function () {
     $this->actingAs($this->owner)
         ->getJson("/api/v1/products/{$this->product->id}/recipe")
         ->assertOk()
@@ -173,8 +173,59 @@ it('GET /products/{id}/recipe untuk produk tanpa recipe mengembalikan has_recipe
         ->assertJsonPath('data.version', null)
         ->assertJsonPath('data.is_active', false)
         ->assertJsonPath('data.has_recipe', false)
+        ->assertJsonPath('data.no_recipe', true)
         ->assertJsonPath('data.items', [])
         ->assertJsonPath('data.hpp', 0);
+
+    $this->actingAs($this->manager)
+        ->getJson("/api/v1/products/{$this->product->id}/recipe")
+        ->assertOk()
+        ->assertJsonPath('data.no_recipe', true)
+        ->assertJsonPath('data.hpp', 0);
+});
+
+it('daftar dan detail produk menandai no_recipe tanpa membocorkan HPP atau cost_price (BE-REC-002, FR-REC-003)', function () {
+    $otherProduct = Product::factory()->create([
+        'business_id' => $this->business->id,
+        'category_id' => $this->category->id,
+        'sku' => 'TEH-001',
+        'name' => 'Es Teh Manis',
+        'selling_price' => 10000,
+    ]);
+
+    // Simpan recipe hanya untuk $this->product, biarkan $otherProduct tanpa recipe
+    $this->actingAs($this->owner)
+        ->putJson("/api/v1/products/{$this->product->id}/recipe", [
+            'items' => [
+                ['ingredient_id' => $this->kopi->id, 'quantity' => '18'],
+            ],
+        ])
+        ->assertOk();
+
+    // GET /products menandai no_recipe = false untuk Kopi dan true untuk Teh, tanpa HPP/cost_price
+    $listResponse = $this->actingAs($this->owner)
+        ->getJson('/api/v1/products')
+        ->assertOk()
+        ->assertJsonCount(2, 'data');
+
+    $items = collect($listResponse->json('data'));
+    $kopiItem = $items->firstWhere('id', $this->product->id);
+    $tehItem = $items->firstWhere('id', $otherProduct->id);
+
+    expect($kopiItem['no_recipe'])->toBeFalse()
+        ->and($kopiItem)->not->toHaveKey('hpp')
+        ->and($kopiItem)->not->toHaveKey('cost_price')
+        ->and($tehItem['no_recipe'])->toBeTrue()
+        ->and($tehItem)->not->toHaveKey('hpp')
+        ->and($tehItem)->not->toHaveKey('cost_price');
+
+    // GET /products/{id} juga menandai no_recipe
+    $this->actingAs($this->owner)
+        ->getJson("/api/v1/products/{$otherProduct->id}")
+        ->assertOk()
+        ->assertJsonPath('data.no_recipe', true)
+        ->assertJsonMissingPath('data.hpp')
+        ->assertJsonMissingPath('data.cost_price');
 });
 
 it('Inventory dan Kitchen dapat melihat recipe aktif tanpa HPP atau field biaya (AC1, TC-REC-004, FR-REC-001)', function (string $role) {
